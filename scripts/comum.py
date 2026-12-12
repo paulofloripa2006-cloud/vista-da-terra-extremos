@@ -51,7 +51,7 @@ def baixar(url, timeout=60, headers=None, metodo="GET", max_bytes=None):
     out = {"url": url, "status": None, "bytes": 0, "segundos": None, "erro": None, "conteudo": b""}
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            out["status"] = r.status
+            out["status"] = getattr(r, "status", None) or 200  # ftp nao informa status
             out["tipo"] = r.headers.get("Content-Type")
             out["last_modified"] = r.headers.get("Last-Modified")
             out["content_length"] = r.headers.get("Content-Length")

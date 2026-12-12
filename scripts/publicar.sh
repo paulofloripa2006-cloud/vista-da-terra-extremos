@@ -5,6 +5,8 @@ dir="$1"; msg="$2"
 cd "$dir"
 git config user.name "vista-da-terra-fase0"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+mkdir -p logs/execucoes
+printf '{"utc":"%s","tarefa":"%s","git_kb":%s,"dados_kb":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$msg" "$(du -sk .git | cut -f1)" "$(du -sk --exclude=.git . | cut -f1)" >> "logs/execucoes/$(date -u +%Y-%m-%d)-${msg// /_}.jsonl"
 git add -A
 if git diff --cached --quiet; then echo "nada a publicar"; exit 0; fi
 git commit -q -m "$msg"
