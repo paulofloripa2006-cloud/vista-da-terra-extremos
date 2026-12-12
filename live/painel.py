@@ -205,6 +205,8 @@ def secao_metar(t0, paises):
         la, lo = num(r.get("latitude")), num(r.get("longitude"))
         if not icao or not re.fullmatch(r"[A-Z0-9]{4}", icao) or dt is None or la is None or lo is None:
             continue  # identificador invalido (ex.: "UNK") fica fora
+        if not (-90 <= la <= 90 and -180 <= lo <= 180) or (la, lo) == (0.0, 0.0):
+            continue  # coordenada de preenchimento (ex.: -99.99) — posicao desconhecida
         idade = (t0 - dt).total_seconds() / 60
         if idade > IDADE_MAX_OBS_MIN or idade < -15:
             continue  # validade individual do registro
@@ -268,6 +270,20 @@ def secao_metar(t0, paises):
             return "ponto de orvalho maior que a temperatura"
         return None
 
+    def suspeita_rajada(o):
+        """Rajada isolada e desproporcional costuma ser erro de digitacao no METAR (ex.: G75 com vento de 10 kt)."""
+        w = o["w"] or 0
+        if o["g"] > max(2.5 * w, w + 25):
+            return "rajada desproporcional ao vento medio (%.0f kt com vento de %.0f kt)" % (o["g"], w)
+        if o["g"] >= 49:  # >= ~90 km/h: exige alguma confirmacao espacial quando ha vizinhas
+            gi, gj = int(o["lat"] // 3), int(o["lon"] // 3)
+            viz = [max(x["w"] or 0, x["g"] or 0) for di in (-1, 0, 1) for dj in (-1, 0, 1)
+                   for x in grade.get((gi + di, gj + dj), []) if x is not o and x["w"] is not None
+                   and dist_km(o["lat"], o["lon"], x["lat"], x["lon"]) <= 300]
+            if len(viz) >= 3 and max(viz) < o["g"] / 2.5:
+                return "rajada sem confirmacao nas %d vizinhas (maximo vizinho %.0f kt)" % (len(viz), max(viz))
+        return None
+
     def registro(o, tipo, valor, unidade):
         return {"tipo": tipo, "valor": valor, "unidade": unidade, "icao": o["icao"],
                 "local": nome_local(o["icao"], est, paises), "continente": o["c"],
@@ -282,6 +298,11 @@ def secao_metar(t0, paises):
                     motivo, amostra = s if isinstance(s, tuple) else (s, None)
                     suspeitos.append({"icao": o["icao"], "motivo": motivo, "valor": o["t"], "elev": o["elev"],
                                       "candidato_a": tipo, "vizinhas_amostra": amostra})
+                    continue
+            if chave == "g":
+                s = suspeita_rajada(o)
+                if s:
+                    suspeitos.append({"icao": o["icao"], "motivo": s, "valor": o["g"], "candidato_a": tipo})
                     continue
             return registro(o, tipo, round(conv(o[chave]), 1), unidade)
         return None
