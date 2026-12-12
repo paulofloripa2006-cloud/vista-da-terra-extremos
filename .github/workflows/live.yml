@@ -10,23 +10,37 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: live-painel
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   painel:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - name: Gerar painel
-        run: python live/painel.py "$RUNNER_TEMP/painel_v1.json"
-      - name: Publicar na branch live
+      - name: Painel a cada 15 min por 5h40
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bash live/publicar_live.sh "$RUNNER_TEMP/painel_v1.json"
+        run: |
+          fim=$(( $(date +%s) + 340*60 ))
+          while [ $(date +%s) -lt $fim ]; do
+            ini=$(date +%s)
+            git fetch -q origin main && git reset -q --hard origin/main || true
+            if python live/painel.py "$RUNNER_TEMP/painel_v1.json"; then
+              bash live/publicar_live.sh "$RUNNER_TEMP/painel_v1.json" || echo "falha ao publicar"
+            fi
+            dorme=$(( 900 - ($(date +%s) - ini) ))
+            if [ $dorme -gt 0 ]; then sleep $dorme; fi
+          done
+      - name: Reiniciar sozinho
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run live.yml --ref main
