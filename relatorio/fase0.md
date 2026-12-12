@@ -1,6 +1,6 @@
 # Vista da Terra — Observatório Mundial de Extremos — Fase 0
 
-Relatório gerado automaticamente em 2026-12-12T21:44:57Z (UTC). Somente testes de acesso, cobertura e latência; nenhum evento é detectado.
+Relatório gerado automaticamente em 2026-12-12T22:56:47Z (UTC). Somente testes de acesso, cobertura e latência; nenhum evento é detectado.
 
 ## 1. METAR/SPECI (NOAA AWC)
 
@@ -16,41 +16,41 @@ Relatório gerado automaticamente em 2026-12-12T21:44:57Z (UTC). Somente testes 
 
 ## 2. WMO WIS 2.0 (SYNOP/BUFR)
 
-- Conexão com Global Brokers: globalbroker.meteo.fr 7/7; globalbroker.inmet.gov.br 7/7; gb.wis.cma.cn 7/7; wis2globalbroker.nws.noaa.gov 0/7
-- Escutas bem-sucedidas: 7 de 7
-- Última escuta (20.0 min via globalbroker.meteo.fr): 4418 mensagens únicas, 2557 estações distintas, 45 centros publicadores
-- Subtópicos: synop 3622, ship 786, temp 9, wind-profile-radar 1
-- Latência (pubtime − datetime): mediana 22.0 min, p90 36.0 min
-- Por região (estações da última escuta): Europa 557, Asia 448, America do Norte 375, Asia Norte/Siberia 327, America do Sul 299, Oriente Medio 184, Asia Central 181, Africa 175, America Central/Caribe 8, Oceania 2, Antartida 1
-- Estações WIS2 distintas acumuladas: 6023
-- Amostra BUFR SYNOP: baixados 22, decodificados 22; presença: temperatura 22, tmax_tmin 20, rajada 22, neve 21, precipitacao 21, tempo_presente 21
-  - Falhas: HTTP 403; URLError: <urlopen error timed out>; URLError: <urlopen error timed out>
+- Conexão com Global Brokers: globalbroker.meteo.fr 9/9; globalbroker.inmet.gov.br 9/9; gb.wis.cma.cn 9/9; wis2globalbroker.nws.noaa.gov 0/9
+- Escutas bem-sucedidas: 9 de 9
+- Última escuta (20.0 min via globalbroker.meteo.fr): 4687 mensagens únicas, 2749 estações distintas, 69 centros publicadores
+- Subtópicos: synop 3528, ship 1141, temp 15, wind-profile-radar 2, wind-profile 1
+- Latência (pubtime − datetime): mediana 12.6 min, p90 35.8 min
+- Por região (estações da última escuta): America do Sul 695, Europa 686, Asia 405, Africa 353, America do Norte 338, Asia Norte/Siberia 93, Oriente Medio 90, Oceania 51, Asia Central 23, America Central/Caribe 13, Antartida 2
+- Estações WIS2 distintas acumuladas: 6039
+- Amostra BUFR SYNOP: baixados 17, decodificados 17; presença: temperatura 17, tmax_tmin 17, rajada 17, neve 17, precipitacao 17, tempo_presente 17
+  - Falhas: URLError: <urlopen error timed out>; HTTP 403; URLError: <urlopen error timed out>; HTTP 403; URLError: <urlopen error timed out>
 
 ## 3. Boias, ciclones oficiais, eventos planetários e alertas CAP
 
 | Fonte | Sucesso | Resposta mediana (s) | CORS | Último conteúdo / erro |
 |---|---|---|---|---|
-| NDBC latest_obs | 13/13 | 0.2 | não | {"estacoes": 822, "com_onda": 135, "com_rajada": 522, "ate_3h": 822, "idade_med_min": 44.0, "por_regiao": {"Asia": 22, "Africa": 6, "America do Sul": 1, "Americ |
-| NHC CurrentStorms | 13/13 | 0.2 | não | {"sistemas_ativos": 0, "nomes": []} |
-| JTWC RSS | 13/13 | 0.4 | não | {"itens": 4, "titulos": ["JTWC TROPICAL CYCLONE INFORMATION FEED", "Current Northwest Pacific/North Indian Ocean* Tropical Systems", "Current Central/Eastern Pa |
-| JMA bosai targetTc | 13/13 | 0.1 | * | {"itens": 0} |
-| IBTrACS ACTIVE | 13/13 | 0.3 | * | {"sistemas": 3, "ultimo_registro": "2026-12-10 00:00:00", "amostra": [["BERTRAND", "SI"], ["XAVIER", "SP"], ["KAANI", "NI"]]} |
-| IMD RSMC Nova Delhi | 13/13 | 2.1 | não | {} |
-| Meteo-France La Reuniao | 13/13 | 0.9 | não | {} |
-| BoM ciclones | 0/13 | 0.1 | não | HTTP 403 |
-| Fiji Met | 13/13 | 5.3 | não | {} |
-| Marinha do Brasil CHM | 0/13 | 0.1 | não | HTTP 403 |
-| USGS M4.0+ 30 dias (FDSN) | 13/13 | 0.6 | * | {"eventos": 970, "m7": 1, "m7_lista": [[7.4, "295 km ESE of Attu Station, Alaska", "reviewed", 1]], "tipos": ["earthquake"], "explosoes": 0, "gerado": 179711187 |
-| USGS feed 1 h (latencia) | 13/13 | 0.0 | * | {"eventos": 4, "m7": 0, "m7_lista": [], "tipos": ["earthquake"], "explosoes": 0, "gerado": 1797111867000, "evento_mais_recente_min": 11.2} |
-| PTWC Atom (tsunami.gov) | 13/13 | 0.1 | não | {"itens": 1, "titulos": ["CHIAPAS MEXICO"]} |
-| NTWC Atom (tsunami.gov) | 13/13 | 0.1 | não | {"itens": 1, "titulos": ["45 miles E of Amchitka, Alaska"]} |
-| Coletor proprio vulcoes.json | 13/13 | 0.0 | * | {"chaves": ["schema", "writtenAt", "lastRunAt", "sources"], "itens": null} |
-| Coletor proprio VAAC (vaac-data) | 13/13 | 0.1 | * | {"chaves": ["active", "closed", "collector", "conflicts", "experimental", "lastState", "pending", "rejected", "revision", "rules"], "itens": null} |
-| NWS EUA (CAP) | 13/13 | 0.3 | * | {"alertas": 621, "tipos": 26, "de_interesse": {"Wind Advisory": 23, "Cold Weather Advisory": 4, "Freeze Warning": 3, "High Wind Warning": 8, "Coastal Flood Watc |
-| Meteoalarm Alemanha (CAP) | 8/13 | 41.3 | não | {"alertas": 468} |
-| INMET Alert-AS (RSS) | 12/13 | 2.3 | não | {"itens": 87, "titulos": ["Aviso de Tempestade. Severidade Grau: Perigo", "Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Tempestade. Severi |
-| WMO SWIC (json) | 13/13 | 0.4 | não | {"itens": 3} |
-| BoM FTP anonimo oficial (produtos fwo) | 11/11 | 3.4 | não | {"arquivos": 4879, "amostra": ["IDA00009.png", "IDA00010.png", "IDA00012.png", "IDA00100.dat", "IDA00100.html", "IDA00101.html", "IDD10111.amoc", "IDD10111.pdf" |
+| NDBC latest_obs | 14/14 | 0.2 | não | {"estacoes": 816, "com_onda": 204, "com_rajada": 519, "ate_3h": 814, "idade_med_min": 56.0, "por_regiao": {"Africa": 1, "Asia": 20, "America do Sul": 1, "Americ |
+| NHC CurrentStorms | 14/14 | 0.2 | não | {"sistemas_ativos": 0, "nomes": []} |
+| JTWC RSS | 14/14 | 0.4 | não | {"itens": 4, "titulos": ["JTWC TROPICAL CYCLONE INFORMATION FEED", "Current Northwest Pacific/North Indian Ocean* Tropical Systems", "Current Central/Eastern Pa |
+| JMA bosai targetTc | 14/14 | 0.1 | * | {"itens": 0} |
+| IBTrACS ACTIVE | 14/14 | 0.3 | * | {"sistemas": 3, "ultimo_registro": "2026-12-10 00:00:00", "amostra": [["BERTRAND", "SI"], ["XAVIER", "SP"], ["KAANI", "NI"]]} |
+| IMD RSMC Nova Delhi | 14/14 | 2.0 | não | {} |
+| Meteo-France La Reuniao | 14/14 | 0.9 | não | {} |
+| BoM ciclones | 0/14 | 0.1 | não | HTTP 403 |
+| Fiji Met | 14/14 | 5.3 | não | {} |
+| Marinha do Brasil CHM | 0/14 | 0.2 | não | HTTP 403 |
+| USGS M4.0+ 30 dias (FDSN) | 14/14 | 0.6 | * | {"eventos": 972, "m7": 1, "m7_lista": [[7.4, "295 km ESE of Attu Station, Alaska", "reviewed", 1]], "tipos": ["earthquake"], "explosoes": 0, "gerado": 179711619 |
+| USGS feed 1 h (latencia) | 14/14 | 0.0 | * | {"eventos": 6, "m7": 0, "m7_lista": [], "tipos": ["earthquake"], "explosoes": 0, "gerado": 1797116161000, "evento_mais_recente_min": 2.7} |
+| PTWC Atom (tsunami.gov) | 14/14 | 0.1 | não | {"itens": 1, "titulos": ["CHIAPAS MEXICO"]} |
+| NTWC Atom (tsunami.gov) | 14/14 | 0.1 | não | {"itens": 1, "titulos": ["45 miles E of Amchitka, Alaska"]} |
+| Coletor proprio vulcoes.json | 14/14 | 0.0 | * | {"chaves": ["schema", "writtenAt", "lastRunAt", "sources"], "itens": null} |
+| Coletor proprio VAAC (vaac-data) | 14/14 | 0.1 | * | {"chaves": ["active", "closed", "collector", "conflicts", "experimental", "lastState", "pending", "rejected", "revision", "rules"], "itens": null} |
+| NWS EUA (CAP) | 14/14 | 0.3 | * | {"alertas": 655, "tipos": 29, "de_interesse": {"Cold Weather Advisory": 5, "Coastal Flood Advisory": 1, "Flood Advisory": 1, "Freeze Warning": 4, "Wind Advisory |
+| Meteoalarm Alemanha (CAP) | 8/14 | 40.5 | não | {"alertas": 468} |
+| INMET Alert-AS (RSS) | 13/14 | 2.3 | não | {"itens": 87, "titulos": ["Aviso de Tempestade. Severidade Grau: Perigo", "Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Tempestade. Severi |
+| WMO SWIC (json) | 14/14 | 0.4 | não | {"itens": 3} |
+| BoM FTP anonimo oficial (produtos fwo) | 12/12 | 3.4 | não | {"arquivos": 4895, "amostra": ["IDA00009.png", "IDA00010.png", "IDA00012.png", "IDA00100.dat", "IDA00100.html", "IDA00101.html", "IDD10111.amoc", "IDD10111.pdf" |
 
 ## 4. Oceano, climatologia e satélite (testes diários)
 
@@ -62,7 +62,7 @@ Relatório gerado automaticamente em 2026-12-12T21:44:57Z (UTC). Somente testes 
   - https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv → 200 
   - https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-station/ → 404 HTTP 404
   - https://www.ncei.noaa.gov/oa/global-historical-climatology-network/index.html → 200 
-- **IMERG**: `{"token_configurado": false, "early": {"ok": true, "ultimo_fim_utc": "2026-12-12T16:59:59Z", "atraso_h": 4.7, "arquivos_listados": 492}, "final": {"ok": true, "anos": ["2023", "2024", "2025"], "ultimo_ano": "2025", "ultimo_mes": "09"}, "pps_nrt_sem_cadastro": {"url": "https://jsimpsonhttps.pps.eosdis.nasa.gov/imerg/gis/early/", "status": 401, "bytes": 0, "segundos": 0.11, "erro": "HTTP 401"}}`
+- **IMERG**: `{"token_configurado": false, "early": {"ok": true, "ultimo_fim_utc": "2026-12-12T16:59:59Z", "atraso_h": 4.7, "arquivos_listados": 492}, "final": {"ok": true, "anos": ["2023", "2024", "2025"], "ultimo_ano": "2025", "ultimo_mes": "09"}, "pps_nrt_sem_cadastro": {"url": "https://jsimpsonhttps.pps.eosdis.nasa.gov/imerg/gis/early/", "status": 401, "bytes": 0, "segundos": 0.28, "erro": "HTTP 401"}}`
   - https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGHHE.07/2026/346/ → 200 
   - https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGHHE.07/2026/345/ → 200 
   - https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDF.07/ → 200 
