@@ -1,0 +1,35 @@
+# Vista da Terra - Extremos Globais - coletor da live V1 (experimental).
+# Isolado da Fase 0: codigo em live/, saida SOMENTE na branch "live" (um unico commit).
+# Open-Meteo zero. Nao toca nenhuma live existente.
+name: Live V1 - painel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['live/**', '.github/workflows/live.yml']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-painel
+  cancel-in-progress: false
+
+jobs:
+  painel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Gerar painel
+        run: python live/painel.py "$RUNNER_TEMP/painel_v1.json"
+      - name: Publicar na branch live
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash live/publicar_live.sh "$RUNNER_TEMP/painel_v1.json"
