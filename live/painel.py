@@ -257,7 +257,23 @@ def secao_metar(t0, paises):
                     v.append((x["t"] + 0.0065 * (de or 0), x["icao"], x["t"], x["elev"], round(d)))
         return v
 
+    def fora_do_clima(o):
+        """Faixa climatologica plausivel por latitude e altitude: pega estacoes isoladas (ilhas) sem vizinhas."""
+        lat, t, ek = abs(o["lat"]), o["t"], max(0.0, (o["elev"] or 0) / 1000)
+        if lat <= 20 and t < 8 - 6.5 * ek:
+            return "temperatura implausivel para regiao tropical (%.1f C a %.0f m)" % (t, ek * 1000)
+        if lat <= 30 and t < -8 - 6.5 * ek:
+            return "temperatura implausivel para regiao subtropical (%.1f C a %.0f m)" % (t, ek * 1000)
+        if o["lat"] < -60 and t > 20:
+            return "temperatura implausivel para a Antartida (%.1f C)" % t
+        if lat >= 60 and t > 35:
+            return "temperatura implausivel para alta latitude (%.1f C)" % t
+        return None
+
     def suspeita_temp(o):
+        c = fora_do_clima(o)
+        if c:
+            return c
         v = vizinhos_t(o)
         if len(v) < 3:
             return None  # sem vizinhos suficientes para testar (ex.: Antartida) -> aceita
