@@ -23,7 +23,11 @@ from comum import (agora, anexar_jsonl, baixar, descomprimir_se_gzip, iso, ler_j
                    percentil, sem_conteudo)
 
 OISST = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/"
-CRW = "https://coralreefwatch.noaa.gov/product/5km/v3.1_op/nc/v1.0/daily/ssta/{Y}/ct5km_ssta_v3.1_{Y}{M}{D}.nc"
+CRWS = [
+    "https://www.star.nesdis.noaa.gov/pub/sod/mecb/crw/data/5km/v3.1_op/nc/v1.0/daily/ssta/{Y}/ct5km_ssta_v3.1_{Y}{M}{D}.nc",
+    "https://coralreefwatch.noaa.gov/product/5km/v3.1_op/nc/v1.0/daily/ssta/{Y}/ct5km_ssta_v3.1_{Y}{M}{D}.nc",
+]
+CRW_ERDDAP = "https://coastwatch.noaa.gov/erddap/griddap/noaacrwsstaDaily.json?sea_surface_temperature_anomaly%5B(last)%5D%5B(0.0)%5D%5B(0.0)%5D"
 GHCND_BASES = ["https://noaa-ghcn-pds.s3.amazonaws.com/", "https://www.ncei.noaa.gov/pub/data/ghcn/daily/"]
 GHCNH_TESTES = [
     "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.txt",
@@ -65,16 +69,25 @@ def teste_oisst(t0):
 
 
 def teste_crw(t0):
-    res = {"tentativas": []}
-    for k in range(0, 7):
-        d = t0 - timedelta(days=k)
-        url = CRW.format(Y=d.strftime("%Y"), M=d.strftime("%m"), D=d.strftime("%d"))
-        r = baixar(url, metodo="HEAD", timeout=60)
-        res["tentativas"].append({"url": url, "status": r["status"], "erro": r["erro"]})
-        if r["status"] == 200:
-            res.update({"ok": True, "ultimo": d.strftime("%Y%m%d"), "atraso_dias": k, "tamanho_bytes": r.get("content_length")})
-            return res
-    res["ok"] = False
+    res = {"tentativas": [], "ok": False}
+    for base in CRWS:
+        for k in range(0, 7):
+            d = t0 - timedelta(days=k)
+            url = base.format(Y=d.strftime("%Y"), M=d.strftime("%m"), D=d.strftime("%d"))
+            r = baixar(url, metodo="HEAD", timeout=60)
+            res["tentativas"].append({"url": url, "status": r["status"], "erro": r["erro"]})
+            if r["status"] == 200:
+                res.update({"ok": True, "via": url.split("/")[2], "ultimo": d.strftime("%Y%m%d"), "atraso_dias": k,
+                            "tamanho_bytes": r.get("content_length")})
+                break
+        if res["ok"]:
+            break
+    r = baixar(CRW_ERDDAP, timeout=90)
+    item = {"url": CRW_ERDDAP, "status": r["status"], "erro": r["erro"]}
+    if r["status"] == 200:
+        m = re.search(r'"(\d{4}-\d{2}-\d{2})T', txt(r))
+        item["ultimo"] = m.group(1) if m else None
+    res["erddap_coastwatch"] = item
     return res
 
 
@@ -98,10 +111,14 @@ def teste_ghcnd(t0, dirdados):
     if not est_txt:
         res["ok"] = False
         return res
-    coords = {}
+    coords, elev, wmo = {}, {}, {}
     for l in est_txt.splitlines():
         try:
             coords[l[0:11]] = (float(l[12:20]), float(l[21:30]))
+            elev[l[0:11]] = float(l[31:37])
+            w = l[80:85].strip()
+            if w:
+                wmo[w] = l[0:11]
         except ValueError:
             continue
     elems = {}
@@ -134,17 +151,31 @@ def teste_ghcnd(t0, dirdados):
     casam = {}
     for nome in ("metar", "wis2"):
         reg = ler_json(os.path.join(dirdados, "estado", nome + "_estacoes.json"), {})
-        tot = com = 0
+        tot = com = por_wmo = alt_ok = alt_ruim = 0
         for sid, e in reg.items():
             if e.get("lat") is None:
                 continue
             tot += 1
-            m = mais_proxima(e["lat"], e["lon"])
+            m = None
+            if nome == "wis2" and sid.startswith("0-20000-0-"):
+                g = wmo.get(sid.split("-")[-1][:5])
+                if g in longas:
+                    m = (g, dist_km(e["lat"], e["lon"], *coords[g]))
+                    por_wmo += 1
+            if m is None:
+                m = mais_proxima(e["lat"], e["lon"])
             if m:
                 com += 1
                 casam[m[0]] = True
-        res["casamento_" + nome] = {"estacoes_ativas": tot, "com_serie_longa_ate_10km": com,
-                                    "pct": round(100.0 * com / tot, 1) if tot else None}
+                if e.get("elev") is not None and elev.get(m[0], -9999) > -999:
+                    if abs(e["elev"] - elev[m[0]]) <= 100:
+                        alt_ok += 1
+                    else:
+                        alt_ruim += 1
+        res["casamento_" + nome] = {"estacoes_ativas": tot, "com_serie_longa": com,
+                                    "pct": round(100.0 * com / tot, 1) if tot else None,
+                                    "casadas_por_id_wmo": por_wmo,
+                                    "dif_altitude_ate_100m": alt_ok, "dif_altitude_acima_100m": alt_ruim}
 
     # cobertura real 1991-2020 numa amostra
     amostra = random.sample(sorted(casam), min(30, len(casam))) if casam else random.sample(sorted(longas), min(30, len(longas)))
@@ -206,13 +237,18 @@ def teste_imerg(t0):
                         "arquivos_listados": len(arquivos)}
     else:
         res["early"] = {"ok": False}
-    rf = baixar(IMERG_F + "%s/" % t0.strftime("%Y"), timeout=90, headers=hdr)
+    rf = baixar(IMERG_F, timeout=90, headers=hdr)
     res["tentativas"].append(sem_conteudo(rf))
+    res["final"] = {"ok": False}
     if rf["status"] == 200:
-        meses = re.findall(r'href="(\d{2})/"', txt(rf))
-        res["final"] = {"ok": True, "ultimo_mes_no_ano": max(meses) if meses else None}
-    else:
-        res["final"] = {"ok": False}
+        anos = sorted(set(re.findall(r'href="(\d{4})/"', txt(rf))))
+        res["final"]["anos"] = anos[-3:]
+        if anos:
+            rm = baixar(IMERG_F + anos[-1] + "/", timeout=90, headers=hdr)
+            res["tentativas"].append(sem_conteudo(rm))
+            if rm["status"] == 200:
+                meses = sorted(set(re.findall(r'href="(\d{2})/"', txt(rm))))
+                res["final"].update({"ok": True, "ultimo_ano": anos[-1], "ultimo_mes": meses[-1] if meses else None})
     rp = baixar(PPS_NRT, timeout=60)
     res["pps_nrt_sem_cadastro"] = sem_conteudo(rp)
     return res
