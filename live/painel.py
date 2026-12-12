@@ -167,8 +167,15 @@ def carregar_estacoes():
         p = s.get("properties", s) if isinstance(s, dict) else {}
         icao = p.get("icaoId") or p.get("id")
         if icao:
-            out[icao] = {"nome": (p.get("site") or "").strip(), "pais": p.get("country") or "", "uf": p.get("state") or ""}
+            out[icao] = {"nome": (p.get("site") or "").strip(), "pais": p.get("country") or "", "uf": p.get("state") or "",
+                         "lat": num(p.get("lat")), "lon": num(p.get("lon")), "wmo": str(p.get("wmoId") or "").strip()}
+    ESTACOES.clear()
+    ESTACOES.update(out)
     return out, None
+
+
+ESTACOES = {}           # cache de estacoes METAR (nome, pais, posicao, indicativo OMM) desta execucao
+CHUVA_METAR = []        # candidatos de chuva do METAR desta execucao (para combinar com o SYNOP)
 
 
 RX_LIMPA = re.compile(r"\b(Intl|Int'l|International|Arpt|Airport|Aeroporto|Aeropuerto|Aérodrome|Aerodrome|Airfield|Rgnl|Regional|Muni|Municipal|Fld|Field|AB|AFB|Air Base|Apt)\b\.?", re.I)
@@ -370,6 +377,16 @@ def secao_metar(t0, paises):
     resumo_fen = {}
     for g in grupos:
         resumo_fen[g["tipo"]] = resumo_fen.get(g["tipo"], 0) + g["n"]
+
+    CHUVA_METAR.clear()
+    for o in validas:
+        for janela, chave in (("1h", "p1"), ("24h", "p24")):
+            if o[chave]:
+                CHUVA_METAR.append({"chave": "M:" + o["icao"], "janela": janela, "valor": round(o[chave], 1),
+                                    "lat": round(o["lat"], 3), "lon": round(o["lon"], 3), "obs_utc": iso(o["dt"]),
+                                    "local": nome_local(o["icao"], est, paises), "icao": o["icao"],
+                                    "chuva_no_tempo": bool(re.search(r"RA|SH|TS|DZ|SN|GR|GS|UP", o["wx"] or "")),
+                                    "fonte": "METAR"})
 
     pontos = sorted({(round(o["lat"] * 10), round(o["lon"] * 10)) for o in validas})
     obs_mais_recente = max((o["dt"] for o in validas), default=None)
@@ -586,33 +603,116 @@ def secao_vulcoes(t0):
             "criterio": "Cinzas OBSERVADAS a FL300 (~9 km) ou mais (VAAC), codigo de cor VERMELHO para aviacao (USGS) ou nivel GeoNet >= 4. A altura da pluma nao mede a magnitude da erupcao."}, None
 
 
-def manter_chuva_24h(sec, ant, t0, horas=6):
-    """O grupo de chuva de 24 h so vem em alguns METAR do dia; o cache traz so o mais recente de cada
-    estacao. Mantem o registro anterior por ate 6 h apos a observacao (validade da variavel)."""
-    def valido(r):
-        dt = parse_iso((r or {}).get("obs_utc"))
-        return dt is not None and (t0 - dt).total_seconds() <= horas * 3600
-    for c in CONTINENTES:
-        atual = (sec["continentes"].get(c) or {}).get("chuva_24h")
-        velho = ((ant.get("continentes") or {}).get(c) or {}).get("chuva_24h")
-        if valido(velho) and (atual is None or velho["valor"] > atual["valor"]):
-            velho = dict(velho)
-            velho["mantido_de_execucao_anterior"] = True
-            sec["continentes"][c]["chuva_24h"] = velho
-    cands = [b["chuva_24h"] for b in sec["continentes"].values() if b.get("chuva_24h")]
-    sec["global"]["chuva_24h"] = max(cands, key=lambda r: r["valor"]) if cands else None
+CHUVA_NA_TELA = False   # liga a cena de chuva na live (so depois de conferir a cobertura real do SYNOP/WIS2)
+VALIDADE_CHUVA_MIN = {"1h": 130, "24h": 6 * 60}
+LIMITE_CHUVA = {"1h": 150.0, "24h": 1000.0}
+CONFIRMAR_ACIMA = {"1h": 20.0, "24h": 100.0}
 
 
-CHUVA_NA_TELA = False   # cobertura insuficiente (quase so America do Norte): a live nao exibe chuva por enquanto
+def candidatos_synop(wis2, paises):
+    """Observacoes SYNOP (WIS2) -> candidatos de chuva 1 h e 24 h, com nome e pais."""
+    por_wmo = {e["wmo"]: (icao, e) for icao, e in ESTACOES.items() if e.get("wmo")}
+    grade = {}
+    for icao, e in ESTACOES.items():
+        if e.get("lat") is not None and e.get("lon") is not None:
+            grade.setdefault((int(e["lat"] // 2), int(e["lon"] // 2)), []).append(e)
+
+    def pais_perto(la, lo):
+        melhor, dmin = None, 150.0
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for e in grade.get((int(la // 2) + di, int(lo // 2) + dj), []):
+                    d = dist_km(la, lo, e["lat"], e["lon"])
+                    if d < dmin:
+                        melhor, dmin = e, d
+        return melhor
+    out = []
+    for o in (wis2 or {}).get("obs", []):
+        la, lo = o.get("lat"), o.get("lon")
+        if la is None or lo is None or not (-90 <= la <= 90 and -180 <= lo <= 180):
+            continue
+        wmo = ("%02d%03d" % (o["bloco"], o["est"])) if o.get("bloco") is not None and o.get("est") is not None else ""
+        e = (por_wmo.get(wmo) or (None, None))[1] or pais_perto(la, lo)
+        cod = (e or {}).get("pais", "")
+        pais = paises.get(cod, cod)
+        if cod == "US" and (e or {}).get("uf"):
+            pais = "%s, EUA" % e["uf"]
+        nome = o.get("nome") or (limpar_nome((e or {}).get("nome")) if e else None) or ("estacao %s" % wmo if wmo else "estacao SYNOP")
+        wx = o.get("wx")
+        chuva_tempo = isinstance(wx, (int, float)) and (50 <= wx <= 99 or 20 <= wx <= 27 or 80 <= wx <= 99)
+        chave = "S:" + (o.get("wsi") or wmo or "%.2f,%.2f" % (la, lo))
+        for janela, k in (("1h", "p1"), ("24h", "p24")):
+            v = o.get(k)
+            if v is None or v <= 0:
+                continue
+            out.append({"chave": chave, "janela": janela, "valor": round(float(v), 1), "lat": round(la, 3), "lon": round(lo, 3),
+                        "obs_utc": o.get("obs_utc"), "local": ("%s, %s" % (nome, pais)) if pais else nome,
+                        "chuva_no_tempo": bool(chuva_tempo), "fonte": "SYNOP", "pais_cod": cod})
+    return out
+
+
+def combinar_chuva(sec, ant_m, wis2, paises, t0):
+    """Junta METAR + SYNOP (WIS2) + memoria da execucao anterior; controle de qualidade; extremos por continente."""
+    mem = {}
+    for c in (ant_m.get("chuva_memoria") or []) + CHUVA_METAR + candidatos_synop(wis2, paises):
+        dt = parse_iso(c.get("obs_utc"))
+        if dt is None or (t0 - dt).total_seconds() / 60 > VALIDADE_CHUVA_MIN[c["janela"]] or dt > t0 + timedelta(minutes=15):
+            continue
+        k = (c["chave"], c["janela"])
+        if k not in mem or parse_iso(mem[k]["obs_utc"]) <= dt:
+            mem[k] = c
+    validos = list(mem.values())
+    suspeitos = []
+
+    def confirmado(c):
+        if c["valor"] > LIMITE_CHUVA[c["janela"]]:
+            return "acima do limite fisico"
+        if c["valor"] < CONFIRMAR_ACIMA[c["janela"]] or c.get("chuva_no_tempo"):
+            return None
+        viz = [x for x in validos if x is not c and x["janela"] == c["janela"] and x["valor"] >= 1
+               and dist_km(c["lat"], c["lon"], x["lat"], x["lon"]) <= 300]
+        return None if viz else "acumulado alto sem chuva no boletim nem em estacao vizinha"
+    por_cont = {cn: {"1h": None, "24h": None, "n1h": 0, "n24h": 0} for cn in CONTINENTES}
+    glob = {"1h": None, "24h": None}
+    for c in sorted(validos, key=lambda x: -x["valor"]):
+        motivo = confirmado(c)
+        if motivo:
+            if len(suspeitos) < 20:
+                suspeitos.append({"local": c["local"], "fonte": c["fonte"], "janela": c["janela"], "valor": c["valor"], "motivo": motivo})
+            continue
+        cn = continente(c["lat"], c["lon"])
+        if cn not in por_cont:
+            continue
+        reg = {"tipo": "chuva_" + c["janela"], "valor": c["valor"], "unidade": "mm", "icao": c.get("icao") or c["chave"],
+               "local": c["local"], "continente": cn, "lat": c["lat"], "lon": c["lon"], "obs_utc": c["obs_utc"], "fonte": c["fonte"]}
+        por_cont[cn]["n" + c["janela"]] += 1
+        if por_cont[cn][c["janela"]] is None:
+            por_cont[cn][c["janela"]] = reg
+        if glob[c["janela"]] is None:
+            glob[c["janela"]] = reg
+    for cn in CONTINENTES:
+        b = sec["continentes"].setdefault(cn, {})
+        b["chuva_1h"], b["chuva_24h"], b["com_chuva_1h"] = por_cont[cn]["1h"], por_cont[cn]["24h"], por_cont[cn]["n1h"]
+        b["com_chuva_24h"] = por_cont[cn]["n24h"]
+    sec["global"]["chuva_1h"], sec["global"]["chuva_24h"] = glob["1h"], glob["24h"]
+    sec["global"]["com_chuva_1h"] = sum(1 for c in validos if c["janela"] == "1h")
+    sec["global"]["com_chuva_24h"] = sum(1 for c in validos if c["janela"] == "24h")
+    fontes = {}
+    for c in validos:
+        fontes["%s_%s" % (c["fonte"], c["janela"])] = fontes.get("%s_%s" % (c["fonte"], c["janela"]), 0) + 1
+    sec["chuva_diag"] = {"wis2": {k: v for k, v in (wis2 or {}).items() if k != "obs"} if wis2 else {"estado": "sem arquivo"},
+                         "estacoes_com_chuva_por_fonte": fontes, "suspeitos": suspeitos,
+                         "por_continente": {cn: {"1h": por_cont[cn]["n1h"], "24h": por_cont[cn]["n24h"]} for cn in CONTINENTES}}
+    sec["chuva_memoria"] = validos
 
 
 def retirar_chuva_da_tela(sec):
     """Move a chuva para 'chuva_estudo' (guardada para analise). A live pula a cena por falta de campos."""
-    est = {"global": {}, "continentes": {}, "motivo": "cobertura insuficiente da rede METAR; aguardando WIS2/Fase 0"}
-    for k in ("chuva_1h", "chuva_24h", "com_chuva_1h"):
+    est = {"global": {}, "continentes": {}, "motivo": "em teste: cobertura do SYNOP/WIS2 sendo conferida"}
+    for k in ("chuva_1h", "chuva_24h", "com_chuva_1h", "com_chuva_24h"):
         est["global"][k] = sec["global"].pop(k, None)
     for c, b in sec["continentes"].items():
-        est["continentes"][c] = {k: b.pop(k, None) for k in ("chuva_1h", "chuva_24h", "com_chuva_1h")}
+        est["continentes"][c] = {k: b.pop(k, None) for k in ("chuva_1h", "chuva_24h", "com_chuva_1h", "com_chuva_24h")}
     sec["chuva_estudo"] = est
 
 
@@ -652,8 +752,14 @@ def main(saida):
             out["fontes"][nome] = {"estado": "falha", "erro": err}
         else:
             if nome == "metar":
-                ant_m = anterior.get("metar") or {}
-                manter_chuva_24h(sec, ant_m.get("chuva_estudo") or ant_m, t0)
+                wis2 = None
+                caminho = os.environ.get("WIS2_CHUVA")
+                if caminho and os.path.exists(caminho):
+                    try:
+                        wis2 = json.load(open(caminho, encoding="utf-8"))
+                    except ValueError:
+                        wis2 = {"erro": "arquivo WIS2 invalido"}
+                combinar_chuva(sec, anterior.get("metar") or {}, wis2, paises, t0)
                 if not CHUVA_NA_TELA:
                     retirar_chuva_da_tela(sec)
             out[nome] = sec
