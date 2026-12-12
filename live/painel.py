@@ -29,7 +29,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-VERSAO_ESQUEMA = 1
+VERSAO_ESQUEMA = 2
 UA = "VistaDaTerra-ExtremosGlobais-V1/1.0 (+https://github.com/paulofloripa2006-cloud/vista-da-terra-extremos)"
 REPO_RAW = "https://raw.githubusercontent.com/paulofloripa2006-cloud"
 URL_ANTERIOR = REPO_RAW + "/vista-da-terra-extremos/live/painel_v1.json"
@@ -171,9 +171,18 @@ def carregar_estacoes():
     return out, None
 
 
+RX_LIMPA = re.compile(r"\b(Intl|Int'l|International|Arpt|Airport|Aeroporto|Aeropuerto|Aérodrome|Aerodrome|Airfield|Rgnl|Regional|Muni|Municipal|Fld|Field|AB|AFB|Air Base|Apt)\b\.?", re.I)
+
+
+def limpar_nome(n):
+    n = RX_LIMPA.sub("", n or "")
+    n = re.sub(r"\s*/\s*", "/", n)
+    return re.sub(r"\s{2,}", " ", n).strip(" ,-/") or None
+
+
 def nome_local(icao, est, paises):
     e = est.get(icao) or {}
-    nome = e.get("nome") or icao
+    nome = limpar_nome(e.get("nome")) or icao
     pais = paises.get(e.get("pais", ""), e.get("pais", ""))
     if e.get("pais") == "US" and e.get("uf"):
         pais = "%s, EUA" % e["uf"]
@@ -194,8 +203,8 @@ def secao_metar(t0, paises):
         icao = r.get("station_id")
         dt = parse_iso(r.get("observation_time"))
         la, lo = num(r.get("latitude")), num(r.get("longitude"))
-        if not icao or dt is None or la is None or lo is None:
-            continue
+        if not icao or not re.fullmatch(r"[A-Z0-9]{4}", icao) or dt is None or la is None or lo is None:
+            continue  # identificador invalido (ex.: "UNK") fica fora
         idade = (t0 - dt).total_seconds() / 60
         if idade > IDADE_MAX_OBS_MIN or idade < -15:
             continue  # validade individual do registro
@@ -203,7 +212,9 @@ def secao_metar(t0, paises):
             continue
         obs[icao] = {"icao": icao, "dt": dt, "lat": la, "lon": lo, "elev": num(r.get("elevation_m")),
                      "t": num(r.get("temp_c")), "td": num(r.get("dewpoint_c")), "w": num(r.get("wind_speed_kt")),
-                     "g": num(r.get("wind_gust_kt")), "wx": r.get("wx_string") or "", "c": continente(la, lo)}
+                     "g": num(r.get("wind_gust_kt")), "wx": r.get("wx_string") or "", "c": continente(la, lo),
+                     "slp": num(r.get("sea_level_pressure_mb")), "p1": num(r.get("precip_in")),
+                     "p24": num(r.get("pcp24hr_in")), "pais": (est.get(icao) or {}).get("pais", "")}
 
     # controle de qualidade (registra, nao apaga)
     suspeitos = []
@@ -216,6 +227,14 @@ def secao_metar(t0, paises):
         if o["g"] is not None and (o["g"] > 150 or (o["w"] is not None and o["g"] < o["w"])):
             suspeitos.append({"icao": o["icao"], "motivo": "rajada inconsistente", "g_kt": o["g"]})
             o["g"] = None
+        if o["w"] is not None and not (0 <= o["w"] <= 150):
+            suspeitos.append({"icao": o["icao"], "motivo": "vento fora do limite", "w_kt": o["w"]})
+            o["w"] = None
+        if o["slp"] is not None and not (850 <= o["slp"] <= 1090):
+            suspeitos.append({"icao": o["icao"], "motivo": "pressao ao nivel do mar fora do limite", "slp": o["slp"]})
+            o["slp"] = None
+        o["p1"] = o["p1"] * 25.4 if o["p1"] is not None and 0 < o["p1"] * 25.4 <= 300 else None
+        o["p24"] = o["p24"] * 25.4 if o["p24"] is not None and 0 < o["p24"] * 25.4 <= 1500 else None
         validas.append(o)
         grade.setdefault((int(o["lat"] // 3), int(o["lon"] // 3)), []).append(o)
 
@@ -225,8 +244,15 @@ def secao_metar(t0, paises):
         for di in (-1, 0, 1):
             for dj in (-1, 0, 1):
                 for x in grade.get((gi + di, gj + dj), []):
-                    if x is not o and x["t"] is not None and dist_km(o["lat"], o["lon"], x["lat"], x["lon"]) <= 300:
-                        v.append(x["t"] + 0.0065 * ((x["elev"] or 0) - (o["elev"] or 0)))  # leva a vizinha a altitude da estacao
+                    if x is o or x["t"] is None:
+                        continue
+                    d = dist_km(o["lat"], o["lon"], x["lat"], x["lon"])
+                    if d > 300:
+                        continue
+                    de = None if (x["elev"] is None or o["elev"] is None) else x["elev"] - o["elev"]
+                    if de is not None and abs(de) > 1000:
+                        continue  # vizinha em altitude muito diferente nao serve de referencia
+                    v.append((x["t"] + 0.0065 * (de or 0), x["icao"], x["t"], x["elev"], round(d)))
         return v
 
     def suspeita_temp(o):
@@ -234,9 +260,10 @@ def secao_metar(t0, paises):
         if len(v) < 3:
             return None  # sem vizinhos suficientes para testar (ex.: Antartida) -> aceita
         v.sort()
-        med = v[len(v) // 2]
+        med = v[len(v) // 2][0]
         if abs(o["t"] - med) > 16:
-            return "difere %.0f C da mediana de %d vizinhas (corrigida pela altitude)" % (o["t"] - med, len(v))
+            amostra = [{"icao": a[1], "t": a[2], "elev": a[3], "km": a[4]} for a in v[:: max(1, len(v) // 5)][:5]]
+            return ("difere %.0f C da mediana de %d vizinhas (corrigida pela altitude)" % (o["t"] - med, len(v)), amostra)
         if o["td"] is not None and o["td"] > o["t"] + 2:
             return "ponto de orvalho maior que a temperatura"
         return None
@@ -252,7 +279,9 @@ def secao_metar(t0, paises):
             if chave == "t":
                 s = suspeita_temp(o)
                 if s:
-                    suspeitos.append({"icao": o["icao"], "motivo": s, "valor": o["t"], "candidato_a": tipo})
+                    motivo, amostra = s if isinstance(s, tuple) else (s, None)
+                    suspeitos.append({"icao": o["icao"], "motivo": motivo, "valor": o["t"], "elev": o["elev"],
+                                      "candidato_a": tipo, "vizinhas_amostra": amostra})
                     continue
             return registro(o, tipo, round(conv(o[chave]), 1), unidade)
         return None
@@ -265,10 +294,22 @@ def secao_metar(t0, paises):
             "maior_temp": escolher(lista, "t", True, "maior_temp", "C"),
             "menor_temp": escolher(lista, "t", False, "menor_temp", "C"),
             "maior_rajada": escolher(lista, "g", True, "maior_rajada", "km/h", lambda kt: kt * KT_KMH),
+            "maior_vento": escolher(lista, "w", True, "maior_vento", "km/h", lambda kt: kt * KT_KMH),
+            "maior_slp": escolher(lista, "slp", True, "maior_slp", "hPa"),
+            "menor_slp": escolher(lista, "slp", False, "menor_slp", "hPa"),
+            "chuva_1h": escolher(lista, "p1", True, "chuva_1h", "mm"),
+            "chuva_24h": escolher(lista, "p24", True, "chuva_24h", "mm"),
+            "com_slp": sum(1 for o in lista if o["slp"] is not None),
+            "com_chuva_1h": sum(1 for o in lista if o["p1"] is not None),
         }
 
     globais = bloco(validas)
     por_cont = {c: bloco([o for o in validas if o["c"] == c]) for c in CONTINENTES}
+    br = [o for o in validas if o["pais"] == "BR"]
+    brasil = {"estacoes_validas": len(br), "maior_temp": escolher(br, "t", True, "maior_temp", "C"),
+              "menor_temp": escolher(br, "t", False, "menor_temp", "C"),
+              "maior_rajada": escolher(br, "g", True, "maior_rajada", "km/h", lambda kt: kt * KT_KMH),
+              "maior_vento": escolher(br, "w", True, "maior_vento", "km/h", lambda kt: kt * KT_KMH)}
 
     # fenomenos: um grupo por proximidade, por tipo
     grupos = []
@@ -298,7 +339,7 @@ def secao_metar(t0, paises):
     sec = {
         "ok": True, "consulta_utc": iso(t0), "obs_mais_recente_utc": iso(obs_mais_recente),
         "idade_max_obs_min": IDADE_MAX_OBS_MIN, "nomes_estacoes": "ok" if est else ("falha: %s" % err_est),
-        "global": globais, "continentes": por_cont, "fenomenos": grupos, "fenomenos_resumo": resumo_fen,
+        "global": globais, "continentes": por_cont, "brasil": brasil, "fenomenos": grupos, "fenomenos_resumo": resumo_fen,
         "suspeitos": list({(x["icao"], x["motivo"]): x for x in suspeitos}.values())[:40], "pontos_estacoes": pontos,
     }
     return sec, None
@@ -429,7 +470,23 @@ def secao_tsunami(t0):
 
 # ------------------------------------------------------------------ VULCOES
 def secao_vulcoes(t0):
-    destaques, erros = [], {}
+    destaques, erros, plumas = [], {}, []
+    cat = {}
+    bc, _ = baixar(URL_GVP, timeout=90)
+    if bc:
+        try:
+            cat = {i["vnum"]: i for i in json.loads(bc).get("items", [])}
+        except (ValueError, TypeError, KeyError):
+            cat = {}
+    PAIS_GVP = {"United States": "EUA", "Mexico": "México", "Guatemala": "Guatemala", "Ecuador": "Equador", "Colombia": "Colômbia",
+                "Peru": "Peru", "Chile": "Chile", "Argentina": "Argentina", "Costa Rica": "Costa Rica", "Nicaragua": "Nicarágua",
+                "El Salvador": "El Salvador", "Russia": "Rússia", "Japan": "Japão", "Indonesia": "Indonésia", "Italy": "Itália",
+                "Iceland": "Islândia", "Papua New Guinea": "Papua-Nova Guiné", "Philippines": "Filipinas", "Vanuatu": "Vanuatu",
+                "New Zealand": "Nova Zelândia", "Tonga": "Tonga", "Montserrat": "Montserrat", "Saint Vincent and the Grenadines": "São Vicente e Granadinas"}
+
+    def cat_pais(vnum):
+        p = (cat.get(vnum) or {}).get("country")
+        return PAIS_GVP.get(p, p)
     b, err = baixar(URL_VAAC)
     if b:
         try:
@@ -440,6 +497,14 @@ def secao_vulcoes(t0):
                 if cl.get("kind") != "observada" or not cl.get("displayable") or not fim or fim < t0:
                     continue
                 topo = max((l.get("upperFL") or 0) for l in cl.get("layers") or [{}])
+                v0 = r.get("volcano") or {}
+                if topo > 0 and v0.get("lat") is not None:
+                    plumas.append({"nome": (v0.get("identity") or {}).get("catalogName") or v0.get("name"),
+                                   "pais": (cat_pais(v0.get("gvp")) or ""), "lat": v0.get("lat"), "lon": v0.get("lon"),
+                                   "continente": continente(v0.get("lat"), v0.get("lon")),
+                                   "topo_fl": topo, "topo_km": round(topo * 30.48 / 1000, 1),
+                                   "fonte": "VAAC %s" % (r.get("advisory") or {}).get("centre", "").title(),
+                                   "obs_utc": (r.get("advisory") or {}).get("observationUtc"), "valido_ate_utc": iso(fim)})
                 if topo >= 300:
                     v = r.get("volcano") or {}
                     nome = (v.get("identity") or {}).get("catalogName") or v.get("name")
@@ -453,13 +518,6 @@ def secao_vulcoes(t0):
     else:
         erros["VAAC"] = err
     b, err = baixar(URL_VULC)
-    cat = {}
-    bc, _ = baixar(URL_GVP, timeout=90)
-    if bc:
-        try:
-            cat = {i["vnum"]: i for i in json.loads(bc).get("items", [])}
-        except (ValueError, TypeError, KeyError):
-            cat = {}
     if b:
         try:
             src = json.loads(b).get("sources", {})
@@ -487,8 +545,25 @@ def secao_vulcoes(t0):
         if k not in vistos:
             vistos.add(k)
             unicos.append(x)
-    return {"ok": True, "consulta_utc": iso(agora()), "destaques": unicos, "erros_parciais": erros,
+    return {"ok": True, "consulta_utc": iso(agora()), "destaques": unicos, "plumas": plumas, "erros_parciais": erros,
             "criterio": "Cinzas OBSERVADAS a FL300 (~9 km) ou mais (VAAC), codigo de cor VERMELHO para aviacao (USGS) ou nivel GeoNet >= 4. A altura da pluma nao mede a magnitude da erupcao."}, None
+
+
+def manter_chuva_24h(sec, ant, t0, horas=6):
+    """O grupo de chuva de 24 h so vem em alguns METAR do dia; o cache traz so o mais recente de cada
+    estacao. Mantem o registro anterior por ate 6 h apos a observacao (validade da variavel)."""
+    def valido(r):
+        dt = parse_iso((r or {}).get("obs_utc"))
+        return dt is not None and (t0 - dt).total_seconds() <= horas * 3600
+    for c in CONTINENTES:
+        atual = (sec["continentes"].get(c) or {}).get("chuva_24h")
+        velho = ((ant.get("continentes") or {}).get(c) or {}).get("chuva_24h")
+        if valido(velho) and (atual is None or velho["valor"] > atual["valor"]):
+            velho = dict(velho)
+            velho["mantido_de_execucao_anterior"] = True
+            sec["continentes"][c]["chuva_24h"] = velho
+    cands = [b["chuva_24h"] for b in sec["continentes"].values() if b.get("chuva_24h")]
+    sec["global"]["chuva_24h"] = max(cands, key=lambda r: r["valor"]) if cands else None
 
 
 # ------------------------------------------------------------------ MONTAGEM
@@ -526,6 +601,8 @@ def main(saida):
                 out[nome] = {"ok": False, "erro_atual": err}
             out["fontes"][nome] = {"estado": "falha", "erro": err}
         else:
+            if nome == "metar":
+                manter_chuva_24h(sec, anterior.get("metar") or {}, t0)
             out[nome] = sec
             out["fontes"][nome] = {"estado": "ok", "segundos": round(time.time() - t1, 1)}
         print("%-9s %s" % (nome, out["fontes"][nome]))
