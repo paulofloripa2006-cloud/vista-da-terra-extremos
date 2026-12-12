@@ -603,6 +603,19 @@ def manter_chuva_24h(sec, ant, t0, horas=6):
     sec["global"]["chuva_24h"] = max(cands, key=lambda r: r["valor"]) if cands else None
 
 
+CHUVA_NA_TELA = False   # cobertura insuficiente (quase so America do Norte): a live nao exibe chuva por enquanto
+
+
+def retirar_chuva_da_tela(sec):
+    """Move a chuva para 'chuva_estudo' (guardada para analise). A live pula a cena por falta de campos."""
+    est = {"global": {}, "continentes": {}, "motivo": "cobertura insuficiente da rede METAR; aguardando WIS2/Fase 0"}
+    for k in ("chuva_1h", "chuva_24h", "com_chuva_1h"):
+        est["global"][k] = sec["global"].pop(k, None)
+    for c, b in sec["continentes"].items():
+        est["continentes"][c] = {k: b.pop(k, None) for k in ("chuva_1h", "chuva_24h", "com_chuva_1h")}
+    sec["chuva_estudo"] = est
+
+
 # ------------------------------------------------------------------ MONTAGEM
 def main(saida):
     t0 = agora()
@@ -639,7 +652,10 @@ def main(saida):
             out["fontes"][nome] = {"estado": "falha", "erro": err}
         else:
             if nome == "metar":
-                manter_chuva_24h(sec, anterior.get("metar") or {}, t0)
+                ant_m = anterior.get("metar") or {}
+                manter_chuva_24h(sec, ant_m.get("chuva_estudo") or ant_m, t0)
+                if not CHUVA_NA_TELA:
+                    retirar_chuva_da_tela(sec)
             out[nome] = sec
             out["fontes"][nome] = {"estado": "ok", "segundos": round(time.time() - t1, 1)}
         print("%-9s %s" % (nome, out["fontes"][nome]))
