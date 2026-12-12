@@ -63,6 +63,11 @@ def ler_xml(texto):
         }
 
 
+def tem_chuva(wx):
+    # RA, DZ, SHRA, TSRA, FZRA, FZDZ, UP (precipitacao desconhecida)
+    return any(("RA" in t or "DZ" in t or t.lstrip("+-") == "UP") for t in wx.split())
+
+
 def tem_neve(wx):
     # SN, SHSN, +SN, -SN; exclui so neve soprada (BLSN/DRSN) sem precipitacao
     toks = wx.split()
@@ -117,7 +122,7 @@ def main(dirdados):
         if e is None:
             reg[sid] = e = {"lat": l["lat"], "lon": l["lon"], "elev": l["elev"], "ult": iso(dt),
                             "prim_visto": iso(t0), "n": 1, "speci": 0, "rajada": 0, "neve": 0, "temp_ok": 0,
-                            "pcp": 0, "int": {}}
+                            "pcp": 0, "chuva_wx": 0, "wx_presente": 0, "int": {}}
             # primeira vez que vemos a estacao: sem latencia (carga inicial)
         elif dt > ultimo:
             novas += 1
@@ -138,6 +143,8 @@ def main(dirdados):
         e["neve"] += 1 if tem_neve(l["wx"]) else 0
         e["temp_ok"] += 1 if l["temp"] is not None else 0
         e["pcp"] += 1 if l["pcp"] else 0
+        e["chuva_wx"] = e.get("chuva_wx", 0) + (1 if tem_chuva(l["wx"]) else 0)
+        e["wx_presente"] = e.get("wx_presente", 0) + (1 if l["wx"].strip() else 0)
 
     for sid, l in estacoes.items():
         idades.append((t0 - l["dt"]).total_seconds() / 60.0)
@@ -159,6 +166,8 @@ def main(dirdados):
         "com_neve": sum(1 for l in estacoes.values() if tem_neve(l["wx"])),
         "speci": sum(1 for l in estacoes.values() if l["tipo"] == "SPECI"),
         "com_precip": sum(1 for l in estacoes.values() if l["pcp"]),
+        "com_chuva_no_tempo_presente": sum(1 for l in estacoes.values() if tem_chuva(l["wx"])),
+        "com_qualquer_tempo_presente": sum(1 for l in estacoes.values() if l["wx"].strip()),
         "novas_obs": novas,
         "latencia_med_min": round(mediana(latencias), 1) if latencias else None,
         "latencia_p90_min": round(percentil(latencias, 90), 1) if latencias else None,

@@ -25,7 +25,7 @@ def p_ndbc(r):
     dados = [l.split() for l in linhas if not l.startswith("#")]
     ix = {c: i for i, c in enumerate(cab)}
     t0 = agora()
-    idades, com_onda, com_rajada, regs = [], 0, 0, {}
+    idades, com_onda, com_rajada, regs, lista = [], 0, 0, {}, []
     for d in dados:
         try:
             from datetime import datetime, timezone
@@ -35,13 +35,16 @@ def p_ndbc(r):
                 com_onda += 1
             if d[ix["GST"]] != "MM":
                 com_rajada += 1
-            rg = regiao(float(d[ix["LAT"]]), float(d[ix["LON"]]))
+            la, lo = float(d[ix["LAT"]]), float(d[ix["LON"]])
+            rg = regiao(la, lo)
             regs[rg] = regs.get(rg, 0) + 1
+            lista.append([d[ix["STN"]], la, lo, d[ix["WVHT"]] != "MM"])
         except (KeyError, ValueError, IndexError):
             continue
     recentes = sum(1 for i in idades if i <= 180)
     return {"estacoes": len(dados), "com_onda": com_onda, "com_rajada": com_rajada,
-            "ate_3h": recentes, "idade_med_min": round(mediana(idades), 0) if idades else None, "por_regiao": regs}
+            "ate_3h": recentes, "idade_med_min": round(mediana(idades), 0) if idades else None, "por_regiao": regs,
+            "_lista": lista}
 
 
 def p_json_lista(chave=None):
@@ -112,6 +115,12 @@ def p_vulc(r):
             "itens": len(d) if isinstance(d, list) else None}
 
 
+def p_ftp_lista(r):
+    t = txt(r)
+    nomes = re.findall(r"(ID[A-Z]\d{5}\.\w+)", t)
+    return {"arquivos": len(nomes), "amostra": sorted(set(nomes))[:12]}
+
+
 def p_status(r):
     return {}
 
@@ -127,6 +136,7 @@ FONTES = [
     ("ciclones", "BoM ciclones", "https://www.bom.gov.au/cyclone/", p_status, {}),
     ("ciclones", "Fiji Met", "https://www.met.gov.fj/", p_status, {}),
     ("ciclones", "Marinha do Brasil CHM", "https://www.marinha.mil.br/chm/", p_status, {}),
+    ("ciclones", "BoM FTP anonimo oficial (produtos fwo)", "ftp://ftp.bom.gov.au/anon/gen/fwo/", p_ftp_lista, {}),
     ("planetario", "USGS M4.0+ 30 dias (FDSN)", "USGS_FDSN", p_usgs, {}),
     ("planetario", "USGS feed 1 h (latencia)", "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson", p_usgs, {}),
     ("planetario", "PTWC Atom (tsunami.gov)", "https://www.tsunami.gov/events/xml/PHEBAtom.xml", p_rss, {}),
@@ -160,6 +170,10 @@ def main(dirdados):
                 item["erro_leitura"] = "%s: %s" % (type(e).__name__, str(e)[:150])
         else:
             item["ok"] = False
+        info = item.get("info")
+        if isinstance(info, dict) and "_lista" in info:
+            from comum import gravar_json
+            gravar_json(os.path.join(dirdados, "estado", "ndbc_boias.json"), {"utc": iso(t0), "boias": info.pop("_lista")})
         out["fontes"].append(item)
         print("%-28s %s %s" % (nome, r["status"], r.get("erro") or ""))
     anexar_jsonl(os.path.join(dirdados, "logs", "horario", t0.strftime("%Y-%m-%d") + ".jsonl"), out)
