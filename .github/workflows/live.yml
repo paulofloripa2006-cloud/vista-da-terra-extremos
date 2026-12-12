@@ -1,6 +1,3 @@
-# Vista da Terra - Extremos Globais - coletor da live V1 (experimental).
-# Isolado da Fase 0: codigo em live/, saida SOMENTE na branch "live" (um unico commit).
-# Open-Meteo zero. Nao toca nenhuma live existente.
 name: Live V1 - painel
 
 on:
@@ -21,13 +18,21 @@ concurrency:
 jobs:
   painel:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Instalar MQTT e leitor de BUFR
+        run: pip install 'paho-mqtt>=2,<3' eccodes
+        continue-on-error: true
+      - name: Chuva medida pelo WIS2 (SYNOP)
+        run: timeout 420 python live/wis2_chuva.py "$RUNNER_TEMP/wis2_chuva.json" 5
+        continue-on-error: true
       - name: Gerar painel
+        env:
+          WIS2_CHUVA: ${{ runner.temp }}/wis2_chuva.json
         run: python live/painel.py "$RUNNER_TEMP/painel_v1.json"
       - name: Publicar na branch live
         env:
