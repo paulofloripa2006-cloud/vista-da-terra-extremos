@@ -1,18 +1,18 @@
 # Vista da Terra — Observatório Mundial de Extremos — Fase 0
 
-Relatório gerado automaticamente em 2026-12-17T22:54:05Z (UTC). Somente testes de acesso, cobertura e latência; nenhum evento é detectado.
+Relatório gerado automaticamente em 2026-12-18T02:29:39Z (UTC). Somente testes de acesso, cobertura e latência; nenhum evento é detectado.
 
 ## 1. METAR/SPECI (NOAA AWC)
 
-- Execuções: 27 | sucesso: 27 (100.0%)
-- Atraso do agendamento do GitHub: mediana 10.8 min, p90 13.4 min
-- Última execução: 5063 estações | com temperatura 5028 | com rajada 511 | com neve 213 | SPECI 186 | com precipitação 211
-- Formato lido: csv | linhas no cache 5063 | observações únicas 5063
-- Latência (1ª aparição − horário da obs., resolução 15 min): mediana 23.1 min, p90 33.9 min (medianas das execuções)
-- Estações distintas vistas no período: 5608
-- Por região (última execução): America do Norte 3190, Europa 826, America do Sul 297, Asia 248, Africa 175, Oriente Medio 137, Oceania 69, Asia Norte/Siberia 38, Asia Central 29, Antartida 28, America Central/Caribe 24, ? 2
-- Intervalo dominante entre relatórios (estações com ≥3 intervalos): 20-40: 6, 40-70: 81, 70-130: 1, >130: 5399
-- Estações que emitiram SPECI no período: 1402
+- Execuções: 28 | sucesso: 28 (100.0%)
+- Atraso do agendamento do GitHub: mediana 10.4 min, p90 13.4 min
+- Última execução: 5132 estações | com temperatura 5095 | com rajada 312 | com neve 205 | SPECI 140 | com precipitação 198
+- Formato lido: csv | linhas no cache 5132 | observações únicas 5132
+- Latência (1ª aparição − horário da obs., resolução 15 min): mediana 23.2 min, p90 34.2 min (medianas das execuções)
+- Estações distintas vistas no período: 5609
+- Por região (última execução): America do Norte 3182, Europa 798, Asia 326, America do Sul 310, Africa 188, Oriente Medio 128, Oceania 75, Asia Norte/Siberia 39, Asia Central 29, Antartida 28, America Central/Caribe 27, ? 2
+- Intervalo dominante entre relatórios (estações com ≥3 intervalos): 20-40: 4, 40-70: 23, 70-130: 1, >130: 5466
+- Estações que emitiram SPECI no período: 1419
 
 ## 2. WMO WIS 2.0 (SYNOP/BUFR)
 
@@ -30,27 +30,27 @@ Relatório gerado automaticamente em 2026-12-17T22:54:05Z (UTC). Somente testes 
 
 | Fonte | Sucesso | Resposta mediana (s) | CORS | Último conteúdo / erro |
 |---|---|---|---|---|
-| NDBC latest_obs | 27/27 | 0.2 | não | {"estacoes": 812, "com_onda": 148, "com_rajada": 511, "ate_3h": 809, "idade_med_min": 54.0, "por_regiao": {"Africa": 1, "Asia": 20, "America do Sul": 1, "Americ |
-| NHC CurrentStorms | 27/27 | 0.1 | não | {"sistemas_ativos": 0, "nomes": []} |
-| JTWC RSS | 27/27 | 0.3 | não | {"itens": 2, "titulos": ["JTWC TROPICAL CYCLONE INFORMATION FEED", "No Active Tropical Warnings in the Northwest Pacific, North Indian Ocean, Centra", "Current  |
-| JMA bosai targetTc | 27/27 | 0.2 | * | {"itens": 0} |
-| IBTrACS ACTIVE | 27/27 | 0.4 | * | {"sistemas": 3, "ultimo_registro": "2026-12-13 00:00:00", "amostra": [["BERTRAND", "SI"], ["KAANI", "NI"], ["YANI", "SP"]]} |
-| IMD RSMC Nova Delhi | 27/27 | 2.1 | não | {} |
-| Meteo-France La Reuniao | 26/27 | 0.9 | não | {} |
-| BoM ciclones | 0/27 | 0.1 | não | HTTP 403 |
-| Fiji Met | 27/27 | 5.3 | não | {} |
-| Marinha do Brasil CHM | 0/27 | 0.2 | não | HTTP 403 |
-| USGS M4.0+ 30 dias (FDSN) | 27/27 | 0.8 | * | {"eventos": 959, "m7": 1, "m7_lista": [[7.4, "295 km ESE of Attu Station, Alaska", "reviewed", 1]], "tipos": ["earthquake"], "explosoes": 0, "gerado": 179754803 |
-| USGS feed 1 h (latencia) | 27/27 | 0.0 | * | {"eventos": 13, "m7": 0, "m7_lista": [], "tipos": ["earthquake"], "explosoes": 0, "gerado": 1797547973000, "evento_mais_recente_min": 4.8} |
-| PTWC Atom (tsunami.gov) | 27/27 | 0.1 | não | {"itens": 1, "titulos": ["CHIAPAS MEXICO"]} |
-| NTWC Atom (tsunami.gov) | 27/27 | 0.1 | não | {"itens": 1, "titulos": ["45 miles NW of Amchitka, Alaska"]} |
-| Coletor proprio vulcoes.json | 27/27 | 0.1 | * | {"chaves": ["schema", "writtenAt", "lastRunAt", "sources"], "itens": null} |
-| Coletor proprio VAAC (vaac-data) | 27/27 | 0.1 | * | {"chaves": ["active", "closed", "collector", "conflicts", "experimental", "lastState", "pending", "rejected", "revision", "rules"], "itens": null} |
-| NWS EUA (CAP) | 27/27 | 0.3 | * | {"alertas": 458, "tipos": 30, "de_interesse": {"Coastal Flood Advisory": 6, "High Wind Warning": 3, "High Wind Watch": 13, "Flood Advisory": 1, "Wind Advisory": |
-| Meteoalarm Alemanha (CAP) | 19/27 | 21.5 | não | {"alertas": 215} |
-| INMET Alert-AS (RSS) | 23/27 | 2.6 | não | {"itens": 85, "titulos": ["Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Tempesta |
-| WMO SWIC (json) | 27/27 | 0.4 | não | {"itens": 3} |
-| BoM FTP anonimo oficial (produtos fwo) | 25/25 | 3.5 | não | {"arquivos": 4887, "amostra": ["IDA00009.png", "IDA00010.png", "IDA00012.png", "IDA00100.dat", "IDA00100.html", "IDA00101.html", "IDD10111.amoc", "IDD10111.pdf" |
+| NDBC latest_obs | 28/28 | 0.2 | não | {"estacoes": 783, "com_onda": 132, "com_rajada": 514, "ate_3h": 783, "idade_med_min": 41.0, "por_regiao": {"Asia": 22, "Africa": 6, "America do Sul": 1, "Americ |
+| NHC CurrentStorms | 28/28 | 0.2 | não | {"sistemas_ativos": 0, "nomes": []} |
+| JTWC RSS | 28/28 | 0.3 | não | {"itens": 2, "titulos": ["JTWC TROPICAL CYCLONE INFORMATION FEED", "No Active Tropical Warnings in the Northwest Pacific, North Indian Ocean, Centra", "Current  |
+| JMA bosai targetTc | 28/28 | 0.2 | * | {"itens": 0} |
+| IBTrACS ACTIVE | 28/28 | 0.4 | * | {"sistemas": 3, "ultimo_registro": "2026-12-13 00:00:00", "amostra": [["BERTRAND", "SI"], ["KAANI", "NI"], ["YANI", "SP"]]} |
+| IMD RSMC Nova Delhi | 28/28 | 2.1 | não | {} |
+| Meteo-France La Reuniao | 27/28 | 0.9 | não | {} |
+| BoM ciclones | 0/28 | 0.1 | não | HTTP 403 |
+| Fiji Met | 28/28 | 5.3 | não | {} |
+| Marinha do Brasil CHM | 0/28 | 0.2 | não | HTTP 403 |
+| USGS M4.0+ 30 dias (FDSN) | 28/28 | 0.8 | * | {"eventos": 919, "m7": 1, "m7_lista": [[7.4, "295 km ESE of Attu Station, Alaska", "reviewed", 1]], "tipos": ["earthquake"], "explosoes": 0, "gerado": 179756096 |
+| USGS feed 1 h (latencia) | 28/28 | 0.0 | * | {"eventos": 4, "m7": 0, "m7_lista": [], "tipos": ["earthquake"], "explosoes": 0, "gerado": 1797560930000, "evento_mais_recente_min": 3.7} |
+| PTWC Atom (tsunami.gov) | 28/28 | 0.1 | não | {"itens": 1, "titulos": ["CHIAPAS MEXICO"]} |
+| NTWC Atom (tsunami.gov) | 28/28 | 0.1 | não | {"itens": 1, "titulos": ["45 miles NW of Amchitka, Alaska"]} |
+| Coletor proprio vulcoes.json | 28/28 | 0.1 | * | {"chaves": ["schema", "writtenAt", "lastRunAt", "sources"], "itens": null} |
+| Coletor proprio VAAC (vaac-data) | 28/28 | 0.1 | * | {"chaves": ["active", "closed", "collector", "conflicts", "experimental", "lastState", "pending", "rejected", "revision", "rules"], "itens": null} |
+| NWS EUA (CAP) | 28/28 | 0.3 | * | {"alertas": 410, "tipos": 30, "de_interesse": {"Flood Warning": 20, "Coastal Flood Advisory": 6, "Brisk Wind Advisory": 3, "Wind Advisory": 4, "High Wind Watch" |
+| Meteoalarm Alemanha (CAP) | 20/28 | 19.6 | não | {"alertas": 146} |
+| INMET Alert-AS (RSS) | 24/28 | 2.5 | não | {"itens": 78, "titulos": ["Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Tempesta |
+| WMO SWIC (json) | 28/28 | 0.4 | não | {"itens": 3} |
+| BoM FTP anonimo oficial (produtos fwo) | 26/26 | 3.4 | não | {"arquivos": 4867, "amostra": ["IDA00009.png", "IDA00010.png", "IDA00012.png", "IDA00100.dat", "IDA00100.html", "IDA00101.html", "IDD10111.amoc", "IDD10111.pdf" |
 
 ## 4. Oceano, climatologia e satélite (testes diários)
 
