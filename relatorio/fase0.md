@@ -1,56 +1,56 @@
 # Vista da Terra — Observatório Mundial de Extremos — Fase 0
 
-Relatório gerado automaticamente em 2026-12-30T01:57:13Z (UTC). Somente testes de acesso, cobertura e latência; nenhum evento é detectado.
+Relatório gerado automaticamente em 2026-12-30T09:31:38Z (UTC). Somente testes de acesso, cobertura e latência; nenhum evento é detectado.
 
 ## 1. METAR/SPECI (NOAA AWC)
 
-- Execuções: 80 | sucesso: 80 (100.0%)
-- Atraso do agendamento do GitHub: mediana 7.8 min, p90 13.2 min
-- Última execução: 5024 estações | com temperatura 4984 | com rajada 443 | com neve 151 | SPECI 232 | com precipitação 197
-- Formato lido: csv | linhas no cache 5024 | observações únicas 5024
-- Latência (1ª aparição − horário da obs., resolução 15 min): mediana 25.1 min, p90 45.3 min (medianas das execuções)
+- Execuções: 81 | sucesso: 81 (100.0%)
+- Atraso do agendamento do GitHub: mediana 7.6 min, p90 13.2 min
+- Última execução: 4955 estações | com temperatura 4910 | com rajada 308 | com neve 136 | SPECI 212 | com precipitação 227
+- Formato lido: csv | linhas no cache 4955 | observações únicas 4955
+- Latência (1ª aparição − horário da obs., resolução 15 min): mediana 25.8 min, p90 44.8 min (medianas das execuções)
 - Estações distintas vistas no período: 5628
-- Por região (última execução): America do Norte 3128, Europa 793, Asia 334, America do Sul 267, Africa 173, Oriente Medio 129, Oceania 76, Asia Norte/Siberia 40, Asia Central 29, Antartida 27, America Central/Caribe 26, ? 2
-- Intervalo dominante entre relatórios (estações com ≥3 intervalos): >130: 5492
-- Estações que emitiram SPECI no período: 1942
+- Por região (última execução): America do Norte 3014, Europa 803, Asia 409, America do Sul 200, Africa 176, Oriente Medio 157, Oceania 73, Asia Norte/Siberia 41, Asia Central 32, Antartida 28, America Central/Caribe 20, ? 2
+- Intervalo dominante entre relatórios (estações com ≥3 intervalos): >130: 5491
+- Estações que emitiram SPECI no período: 1945
 
 ## 2. WMO WIS 2.0 (SYNOP/BUFR)
 
-- Conexão com Global Brokers: globalbroker.meteo.fr 62/62; globalbroker.inmet.gov.br 58/62; gb.wis.cma.cn 61/62; wis2globalbroker.nws.noaa.gov 0/62
-- Escutas bem-sucedidas: 62 de 62
-- Última escuta (20.0 min via globalbroker.meteo.fr): 1751 mensagens únicas, 805 estações distintas, 33 centros publicadores
-- Subtópicos: synop 1211, ship 536, wind-profile-radar 4
-- Latência (pubtime − datetime): mediana 20.0 min, p90 30.5 min
-- Por região (estações da última escuta): America do Norte 298, Europa 158, America do Sul 136, Africa 125, Asia 59, Asia Central 14, America Central/Caribe 10, Oceania 3, Antartida 1, Asia Norte/Siberia 1
-- Estações WIS2 distintas acumuladas: 7247
-- Amostra BUFR SYNOP: baixados 13, decodificados 13; presença: temperatura 13, tmax_tmin 13, rajada 13, neve 13, precipitacao 13, tempo_presente 13
-  - Falhas: URLError: <urlopen error timed out>; HTTP 403; HTTP 403; HTTP 403; HTTP 403
+- Conexão com Global Brokers: globalbroker.meteo.fr 63/63; globalbroker.inmet.gov.br 59/63; gb.wis.cma.cn 62/63; wis2globalbroker.nws.noaa.gov 0/63
+- Escutas bem-sucedidas: 63 de 63
+- Última escuta (20.0 min via globalbroker.meteo.fr): 2091 mensagens únicas, 1281 estações distintas, 23 centros publicadores
+- Subtópicos: synop 1606, ship 482, wind-profile-radar 3
+- Latência (pubtime − datetime): mediana 23.5 min, p90 39.2 min
+- Por região (estações da última escuta): America do Sul 554, America do Norte 440, Europa 157, Asia Central 42, Africa 33, Asia Norte/Siberia 26, Oriente Medio 16, America Central/Caribe 8, Asia 5
+- Estações WIS2 distintas acumuladas: 7253
+- Amostra BUFR SYNOP: baixados 15, decodificados 15; presença: temperatura 15, tmax_tmin 15, rajada 15, neve 15, precipitacao 15, tempo_presente 15
+  - Falhas: URLError: <urlopen error timed out>; URLError: <urlopen error timed out>; HTTP 403; HTTP 403; URLError: <urlopen error timed out>
 
 ## 3. Boias, ciclones oficiais, eventos planetários e alertas CAP
 
 | Fonte | Sucesso | Resposta mediana (s) | CORS | Último conteúdo / erro |
 |---|---|---|---|---|
-| NDBC latest_obs | 75/75 | 0.2 | não | {"estacoes": 765, "com_onda": 156, "com_rajada": 504, "ate_3h": 764, "idade_med_min": 57.0, "por_regiao": {"Asia": 21, "Africa": 6, "America do Sul": 1, "Americ |
-| NHC CurrentStorms | 75/75 | 0.1 | não | {"sistemas_ativos": 0, "nomes": []} |
-| JTWC RSS | 75/75 | 0.3 | não | {"itens": 2, "titulos": ["JTWC TROPICAL CYCLONE INFORMATION FEED", "No Active Tropical Warnings in the Northwest Pacific, North Indian Ocean, Centra", "Current  |
-| JMA bosai targetTc | 75/75 | 0.2 | * | {"itens": 0} |
-| IBTrACS ACTIVE | 75/75 | 0.5 | * | {"sistemas": 1, "ultimo_registro": "2026-12-25 12:00:00", "amostra": [["ZITA", "SP"]]} |
-| IMD RSMC Nova Delhi | 75/75 | 2.1 | não | {} |
-| Meteo-France La Reuniao | 70/75 | 1.0 | não | {} |
-| BoM ciclones | 0/75 | 0.1 | não | HTTP 403 |
-| Fiji Met | 75/75 | 5.6 | não | {} |
-| Marinha do Brasil CHM | 0/75 | 0.2 | não | HTTP 403 |
-| USGS M4.0+ 30 dias (FDSN) | 75/75 | 0.7 | * | {"eventos": 888, "m7": 2, "m7_lista": [[7.1, "East of Hokkaido, Japan", "reviewed", 1], [7.4, "274 km ESE of Attu Station, Alaska", "reviewed", 1]], "tipos": [" |
-| USGS feed 1 h (latencia) | 75/75 | 0.0 | * | {"eventos": 5, "m7": 0, "m7_lista": [], "tipos": ["earthquake"], "explosoes": 0, "gerado": 1798595775000, "evento_mais_recente_min": 4.4} |
-| PTWC Atom (tsunami.gov) | 75/75 | 0.1 | não | {"itens": 1, "titulos": ["ABOUT 16 MILES EAST OF GUGUAN"]} |
-| NTWC Atom (tsunami.gov) | 75/75 | 0.1 | não | {"itens": 1, "titulos": ["20 miles E of Yakutat, Alaska"]} |
-| Coletor proprio vulcoes.json | 75/75 | 0.1 | * | {"chaves": ["schema", "writtenAt", "lastRunAt", "sources"], "itens": null} |
-| Coletor proprio VAAC (vaac-data) | 75/75 | 0.1 | * | {"chaves": ["active", "closed", "collector", "conflicts", "experimental", "lastState", "pending", "rejected", "revision", "rules"], "itens": null} |
-| NWS EUA (CAP) | 75/75 | 0.3 | * | {"alertas": 840, "tipos": 35, "de_interesse": {"High Wind Warning": 6, "Wind Advisory": 23, "Flood Warning": 88, "Coastal Flood Advisory": 13, "Coastal Flood Wa |
-| Meteoalarm Alemanha (CAP) | 67/75 | 10.2 | não | {"alertas": 138} |
-| INMET Alert-AS (RSS) | 65/75 | 2.4 | não | {"itens": 93, "titulos": ["Aviso de Baixa Umidade. Severidade Grau: Perigo Potencial", "Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Onda  |
-| WMO SWIC (json) | 74/75 | 0.7 | não | {"itens": 3} |
-| BoM FTP anonimo oficial (produtos fwo) | 73/73 | 3.4 | não | {"arquivos": 4877, "amostra": ["IDA00009.png", "IDA00010.png", "IDA00012.png", "IDA00100.dat", "IDA00100.html", "IDA00101.html", "IDD10111.amoc", "IDD10111.pdf" |
+| NDBC latest_obs | 76/76 | 0.2 | não | {"estacoes": 805, "com_onda": 127, "com_rajada": 504, "ate_3h": 805, "idade_med_min": 43.0, "por_regiao": {"Asia": 22, "Africa": 6, "America do Sul": 1, "Americ |
+| NHC CurrentStorms | 76/76 | 0.1 | não | {"sistemas_ativos": 0, "nomes": []} |
+| JTWC RSS | 76/76 | 0.3 | não | {"itens": 2, "titulos": ["JTWC TROPICAL CYCLONE INFORMATION FEED", "No Active Tropical Warnings in the Northwest Pacific, North Indian Ocean, Centra", "Current  |
+| JMA bosai targetTc | 76/76 | 0.2 | * | {"itens": 0} |
+| IBTrACS ACTIVE | 76/76 | 0.5 | * | {"sistemas": 1, "ultimo_registro": "2026-12-25 12:00:00", "amostra": [["ZITA", "SP"]]} |
+| IMD RSMC Nova Delhi | 76/76 | 2.1 | não | {} |
+| Meteo-France La Reuniao | 71/76 | 1.0 | não | {} |
+| BoM ciclones | 0/76 | 0.1 | não | HTTP 403 |
+| Fiji Met | 76/76 | 5.7 | não | {} |
+| Marinha do Brasil CHM | 0/76 | 0.2 | não | HTTP 403 |
+| USGS M4.0+ 30 dias (FDSN) | 76/76 | 0.7 | * | {"eventos": 900, "m7": 2, "m7_lista": [[7.1, "East of Hokkaido, Japan", "reviewed", 1], [7.4, "274 km ESE of Attu Station, Alaska", "reviewed", 1]], "tipos": [" |
+| USGS feed 1 h (latencia) | 76/76 | 0.0 | * | {"eventos": 6, "m7": 0, "m7_lista": [], "tipos": ["earthquake"], "explosoes": 0, "gerado": 1798623081000, "evento_mais_recente_min": 10.9} |
+| PTWC Atom (tsunami.gov) | 76/76 | 0.1 | não | {"itens": 1, "titulos": ["ABOUT 16 MILES EAST OF GUGUAN"]} |
+| NTWC Atom (tsunami.gov) | 76/76 | 0.1 | não | {"itens": 1, "titulos": ["20 miles E of Yakutat, Alaska"]} |
+| Coletor proprio vulcoes.json | 76/76 | 0.1 | * | {"chaves": ["schema", "writtenAt", "lastRunAt", "sources"], "itens": null} |
+| Coletor proprio VAAC (vaac-data) | 76/76 | 0.1 | * | {"chaves": ["active", "closed", "collector", "conflicts", "experimental", "lastState", "pending", "rejected", "revision", "rules"], "itens": null} |
+| NWS EUA (CAP) | 76/76 | 0.3 | * | {"alertas": 723, "tipos": 36, "de_interesse": {"High Wind Warning": 11, "Wind Advisory": 26, "Flood Advisory": 10, "Flash Flood Warning": 4, "High Wind Watch":  |
+| Meteoalarm Alemanha (CAP) | 68/76 | 10.2 | não | {"alertas": 146} |
+| INMET Alert-AS (RSS) | 66/76 | 2.4 | não | {"itens": 93, "titulos": ["Aviso de Baixa Umidade. Severidade Grau: Perigo Potencial", "Aviso de Tempestade. Severidade Grau: Perigo Potencial", "Aviso de Onda  |
+| WMO SWIC (json) | 75/76 | 0.6 | não | {"itens": 3} |
+| BoM FTP anonimo oficial (produtos fwo) | 74/74 | 3.4 | não | {"arquivos": 4891, "amostra": ["IDA00009.png", "IDA00010.png", "IDA00012.png", "IDA00100.dat", "IDA00100.html", "IDA00101.html", "IDD10111.amoc", "IDD10111.pdf" |
 
 ## 4. Oceano, climatologia e satélite (testes diários)
 
